@@ -1,5 +1,5 @@
 ---
-modified_at: 2026-07-03
+modified_at: 2026-12-01
 ---
 ```dataviewjs
 (async () => {
@@ -76,13 +76,21 @@ modified_at: 2026-07-03
         async function openOrCreateMonthly(year, monthStr) {
             const fullPath = `年度记录/${year}/月计划/${monthStr}.md`;
             if (!app.vault.getAbstractFileByPath(fullPath)) {
+                const folderPath = `年度记录/${year}/月计划`;
                 const tmplFile = app.vault.getAbstractFileByPath('Helper/Templates/Monthly Note.md');
-                if (tmplFile) {
-                    let tmpl = await app.vault.read(tmplFile);
-                    tmpl = tmpl.replace(/modified_at:\s*\d{4}-\d{2}-\d{2}/, 'modified_at: ' + window.moment().format('YYYY-MM-DD'));
-                    const folder = app.vault.getAbstractFileByPath(`年度记录/${year}/月计划`);
-                    if (!folder) await app.vault.createFolder(`年度记录/${year}/月计划`);
-                    await app.vault.create(fullPath, tmpl);
+                const templater = app.plugins.plugins['templater-obsidian'];
+                if (!tmplFile || !templater?.templater?.create_new_note_from_template) {
+                    new Notice('⚠️ 无法创建月计划：Templater 或 Monthly Note 模板不可用');
+                    return;
+                }
+                if (!app.vault.getAbstractFileByPath(folderPath)) {
+                    await app.vault.createFolder(folderPath);
+                }
+                const folder = app.vault.getAbstractFileByPath(folderPath);
+                const created = await templater.templater.create_new_note_from_template(tmplFile, folder, monthStr, false);
+                if (!created) {
+                    new Notice(`⚠️ 创建月计划失败: ${fullPath}`);
+                    return;
                 }
             }
             app.workspace.openLinkText(fullPath.replace(/\.md$/, ''), activeFile.path);

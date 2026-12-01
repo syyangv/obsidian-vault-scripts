@@ -5,7 +5,7 @@ cssclasses:
 tags: []
 theme:
 AmexPlatinum_subscription: 25
-AmexPlatinum_Uber: 15
+AmexPlatinum_Uber: <% window.moment(tp.file.title, "YYYY-MM").month() === 11 ? 35 : 15 %>
 AmexPlatinum_walmart: 13.81
 UnitedQuest_rideshare: 8
 购物金额:
@@ -18,7 +18,7 @@ UnitedQuest_rideshare: 8
 ![[monthlyNavigation]]
  
 # 本月金额汇总 %% fold %%
-**🛍️本月[[购物]]:** `VIEW[{购物金额}]` **🍜本月吃饭:** `VIEW[{食物金额}]` **⚡️本月电费:** `VIEW[{电费}]`
+**🛍️本月[[消费tracking]]:** `VIEW[{购物金额}]` **🍜本月吃饭:** `VIEW[{食物金额}]` **⚡️本月电费:** `VIEW[{电费}]`
 
 ```meta-bind-button
 style: default
