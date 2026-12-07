@@ -7,7 +7,7 @@ theme:
 AmexPlatinum_subscription: 25
 AmexPlatinum_Uber: <% window.moment(tp.file.title, "YYYY-MM").month() === 11 ? 35 : 15 %>
 AmexPlatinum_walmart: 13.81
-UnitedQuest_rideshare: 8
+UnitedQuest_rideshare: <% window.moment(tp.file.title, "YYYY-MM").month() === 11 ? 12 : 8 %>
 购物金额:
 食物金额:
 电费:
