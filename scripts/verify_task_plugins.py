@@ -20,6 +20,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from plugin_data_redaction import load_plugin_data  # noqa: E402
+
 VAULT = Path(__file__).resolve().parents[2]
 TN_DIR = VAULT / ".obsidian/plugins/tasknotes"
 TASKS_DIR = VAULT / ".obsidian/plugins/obsidian-tasks-plugin"
@@ -62,7 +65,7 @@ def audit_tasknotes() -> list[tuple[str, bool, str]]:
         results.append(("TaskNotes manifest readable", False, str(e)))
 
     try:
-        data = json.loads(data_path.read_text(encoding="utf-8"))
+        data = load_plugin_data(data_path)
     except Exception as e:
         results.append(("TaskNotes data.json readable", False, str(e)))
         return results
@@ -194,7 +197,7 @@ def audit_tasks_plugin() -> list[tuple[str, bool, str]]:
         results.append(("Tasks manifest readable", False, str(e)))
 
     try:
-        data = json.loads(data_path.read_text(encoding="utf-8"))
+        data = load_plugin_data(data_path)
     except Exception as e:
         results.append(("Tasks data.json readable", False, str(e)))
         return results

@@ -18,6 +18,9 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from plugin_data_redaction import PluginDataError, load_plugin_data  # noqa: E402
+
 VAULT = Path(__file__).resolve().parents[2]
 
 
@@ -72,50 +75,55 @@ class IntegrationAuditor:
         tasks_dir = self.plugins_dir / "obsidian-tasks-plugin"
 
         # TaskNotes version & userFields
-        if (tn_dir / "data.json").exists():
-            data = json.loads((tn_dir / "data.json").read_text(encoding="utf-8"))
-            has_actual_start = any(
-                isinstance(f, dict) and f.get("key") == "actualStart" and f.get("type") == "date"
-                for f in data.get("userFields", [])
-            )
-            res.append((
-                "TaskNotes actualStart userField",
-                has_actual_start,
-                "Registered (key: actualStart, type: date)" if has_actual_start else "MISSING actualStart",
-            ))
+        tn_data = tn_dir / "data.json"
+        if tn_data.exists():
+            try:
+                data = load_plugin_data(tn_data)
+            except PluginDataError as exc:
+                res.append(("TaskNotes data.json", False, str(exc)))
+            else:
+                has_actual_start = any(
+                    isinstance(f, dict) and f.get("key") == "actualStart" and f.get("type") == "date"
+                    for f in data.get("userFields", [])
+                )
+                res.append((
+                    "TaskNotes actualStart userField",
+                    has_actual_start,
+                    "Registered (key: actualStart, type: date)" if has_actual_start else "MISSING actualStart",
+                ))
 
-            modal_fields = data.get("modalFieldsConfig", {}).get("fields", [])
-            actual_modal = next((f for f in modal_fields if f.get("id") == "actual-start"), None)
-            is_actual_enabled = actual_modal is not None and actual_modal.get("enabled", False)
-            res.append((
-                "TaskNotes actual-start in modal",
-                is_actual_enabled,
-                "Enabled in modal custom group" if is_actual_enabled else "MISSING or disabled",
-            ))
+                modal_fields = data.get("modalFieldsConfig", {}).get("fields", [])
+                actual_modal = next((f for f in modal_fields if f.get("id") == "actual-start"), None)
+                is_actual_enabled = actual_modal is not None and actual_modal.get("enabled", False)
+                res.append((
+                    "TaskNotes actual-start in modal",
+                    is_actual_enabled,
+                    "Enabled in modal custom group" if is_actual_enabled else "MISSING or disabled",
+                ))
 
-            time_est = next((f for f in modal_fields if f.get("id") == "time-estimate"), None)
-            is_time_disabled = time_est is not None and not time_est.get("enabled", True)
-            res.append((
-                "TaskNotes time-estimate disabled",
-                is_time_disabled,
-                "Disabled in modal" if is_time_disabled else "ENABLED (sub-day leak)",
-            ))
+                time_est = next((f for f in modal_fields if f.get("id") == "time-estimate"), None)
+                is_time_disabled = time_est is not None and not time_est.get("enabled", True)
+                res.append((
+                    "TaskNotes time-estimate disabled",
+                    is_time_disabled,
+                    "Disabled in modal" if is_time_disabled else "ENABLED (sub-day leak)",
+                ))
 
-            pomodoro_off = not data.get("showPomodoroInStatusBar", False)
-            res.append((
-                "TaskNotes pomodoro status bar disabled",
-                pomodoro_off,
-                "Disabled" if pomodoro_off else "ENABLED (sub-day leak)",
-            ))
+                pomodoro_off = not data.get("showPomodoroInStatusBar", False)
+                res.append((
+                    "TaskNotes pomodoro status bar disabled",
+                    pomodoro_off,
+                    "Disabled" if pomodoro_off else "ENABLED (sub-day leak)",
+                ))
 
-            excluded = data.get("excludedFolders", "")
-            req_ex = ["Logistics/库存", "Archive", "看电视", "知识库", "个人整理"]
-            missing_ex = [f for f in req_ex if f not in excluded]
-            res.append((
-                "TaskNotes boundary exclusions",
-                len(missing_ex) == 0,
-                "Pantry, Archive, TV, Knowledge, Personal excluded" if not missing_ex else f"Missing: {missing_ex}",
-            ))
+                excluded = data.get("excludedFolders", "")
+                req_ex = ["Logistics/库存", "Archive", "看电视", "知识库", "个人整理"]
+                missing_ex = [f for f in req_ex if f not in excluded]
+                res.append((
+                    "TaskNotes boundary exclusions",
+                    len(missing_ex) == 0,
+                    "Pantry, Archive, TV, Knowledge, Personal excluded" if not missing_ex else f"Missing: {missing_ex}",
+                ))
         else:
             res.append(("TaskNotes data.json", False, "Missing plugin data"))
 
@@ -132,16 +140,21 @@ class IntegrationAuditor:
         ))
 
         # Tasks custom statuses
-        if (tasks_dir / "data.json").exists():
-            tdata = json.loads((tasks_dir / "data.json").read_text(encoding="utf-8"))
-            custom = {s.get("symbol") for s in tdata.get("statusSettings", {}).get("customStatuses", [])}
-            expected = {"$", ">", "?", "!", "/", "-"}
-            intact = expected.issubset(custom)
-            res.append((
-                "Tasks plugin custom statuses",
-                intact,
-                f"Present: {', '.join(sorted(custom))}" if intact else f"Missing: {expected - custom}",
-            ))
+        tasks_data = tasks_dir / "data.json"
+        if tasks_data.exists():
+            try:
+                tdata = load_plugin_data(tasks_data)
+            except PluginDataError as exc:
+                res.append(("Tasks plugin data.json", False, str(exc)))
+            else:
+                custom = {s.get("symbol") for s in tdata.get("statusSettings", {}).get("customStatuses", [])}
+                expected = {"$", ">", "?", "!", "/", "-"}
+                intact = expected.issubset(custom)
+                res.append((
+                    "Tasks plugin custom statuses",
+                    intact,
+                    f"Present: {', '.join(sorted(custom))}" if intact else f"Missing: {expected - custom}",
+                ))
         else:
             res.append(("Tasks plugin data.json", False, "Missing plugin data"))
 
@@ -264,33 +277,43 @@ class IntegrationAuditor:
 
         # Paste Image Rename
         if pir_data.exists():
-            data = json.loads(pir_data.read_text(encoding="utf-8"))
-            pattern = data.get("excludeExtensionPattern", "")
-            code_safe = "js" in pattern and "ts" in pattern and "css" in pattern and "json" in pattern
-            res.append((
-                "paste-image-rename code exclusion",
-                code_safe,
-                f"Protected ({pattern})" if code_safe else f"UNSAFE: {pattern}",
-            ))
+            try:
+                data = load_plugin_data(pir_data)
+            except PluginDataError as exc:
+                res.append(("paste-image-rename data.json", False, str(exc)))
+            else:
+                pattern = data.get("excludeExtensionPattern", "")
+                code_safe = "js" in pattern and "ts" in pattern and "css" in pattern and "json" in pattern
+                res.append((
+                    "paste-image-rename code exclusion",
+                    code_safe,
+                    f"Protected ({pattern})" if code_safe else f"UNSAFE: {pattern}",
+                ))
         else:
             res.append(("paste-image-rename data.json", False, "Missing plugin data"))
 
         # Lazy Plugins
         if lazy_data.exists():
-            data = json.loads(lazy_data.read_text(encoding="utf-8"))
-            installed = {p.name for p in self.plugins_dir.iterdir() if p.is_dir()}
-            desktop_lazy = data.get("desktop", {}).get("plugins", {})
-            active_dead = [
-                p for p, cfg in desktop_lazy.items()
-                if cfg.get("startupType") != "disabled" and p not in installed
-            ]
-            res.append((
-                "lazy-plugins dead plugin check",
-                len(active_dead) == 0,
-                "Clean: no missing plugins scheduled to load"
-                if not active_dead
-                else f"{len(active_dead)} uninstalled plugins still in lazy list: {', '.join(active_dead[:4])}...",
-            ))
+            try:
+                data = load_plugin_data(lazy_data)
+            except PluginDataError as exc:
+                res.append(("lazy-plugins data.json", False, str(exc)))
+            else:
+                installed = {p.name for p in self.plugins_dir.iterdir() if p.is_dir()}
+                desktop_lazy = data.get("desktop", {}).get("plugins", {})
+                active_dead = [
+                    p for p, cfg in desktop_lazy.items()
+                    if isinstance(cfg, dict)
+                    and cfg.get("startupType") != "disabled"
+                    and p not in installed
+                ]
+                res.append((
+                    "lazy-plugins dead plugin check",
+                    len(active_dead) == 0,
+                    "Clean: no missing plugins scheduled to load"
+                    if not active_dead
+                    else f"{len(active_dead)} uninstalled plugins still in lazy list: {', '.join(active_dead[:4])}...",
+                ))
         else:
             res.append(("lazy-plugins data.json", False, "Missing plugin data"))
 
