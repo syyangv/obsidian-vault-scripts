@@ -1,0 +1,328 @@
+{
+  "text": [
+    {
+      "id": "double-quoted-token",
+      "input": "token=\"FAKE_QUOTED_TOKEN\"",
+      "expected": "token=<REDACTED>"
+    },
+    {
+      "id": "single-quoted-secret",
+      "input": "secret='FAKE_QUOTED_SECRET'",
+      "expected": "secret=<REDACTED>"
+    },
+    {
+      "id": "quoted-password-with-spaces-and-punctuation",
+      "input": "password=\"FAKE_QUOTED_PASSWORD 33! & punctuation\"",
+      "expected": "password=<REDACTED>"
+    },
+    {
+      "id": "single-quoted-api-key",
+      "input": "api_key='FAKE_QUOTED_API_KEY'",
+      "expected": "api_key=<REDACTED>"
+    },
+    {
+      "id": "double-quoted-authorization-bearer",
+      "input": "Authorization: Bearer \"FAKE_QUOTED_BEARER\"",
+      "expected": "Authorization: <REDACTED>"
+    },
+    {
+      "id": "single-quoted-bearer",
+      "input": "Bearer 'FAKE_QUOTED_BEARER'",
+      "expected": "Bearer <REDACTED>"
+    },
+    {
+      "id": "colon-password-with-at",
+      "input": "password:FAKE_COLON_PW@FAKE_COLON_SUFFIX",
+      "expected": "password:<REDACTED>"
+    },
+    {
+      "id": "colon-token-with-colon-and-at",
+      "input": "token:FAKE_TOKEN_A:FAKE_TOKEN_B@FAKE_COLON_SUFFIX",
+      "expected": "token:<REDACTED>"
+    },
+    {
+      "id": "equals-secret-with-colon-and-at",
+      "input": "secret=FAKE_COLON_USER:FAKE_COLON_PW2@FAKE_COLON_SUFFIX",
+      "expected": "secret=<REDACTED>"
+    },
+    {
+      "id": "standalone-url-userinfo",
+      "input": "https://FAKE_URL_USER:FAKE_URL_PW@example.test/path",
+      "expected": "https://<REDACTED>@example.test/path"
+    },
+    {
+      "id": "standalone-url-userinfo-with-extra-at",
+      "input": "https://FAKE_URL_USER:FAKE_URL_AT_PW@FAKE_URL_PW_TAIL@example.test/path",
+      "expected": "https://<REDACTED>@example.test/path"
+    },
+    {
+      "id": "equals-assigned-url",
+      "input": "password=https://FAKE_URL_USER:FAKE_ASSIGN_URL_PW@example.test/FAKE_ASSIGN_URL_TAIL",
+      "expected": "password=<REDACTED>"
+    },
+    {
+      "id": "colon-assigned-url",
+      "input": "password:https://FAKE_URL_USER:FAKE_ASSIGN_URL_PW@example.test/FAKE_ASSIGN_URL_TAIL",
+      "expected": "password:<REDACTED>"
+    },
+    {
+      "id": "double-quoted-assigned-url",
+      "input": "token=\"https://FAKE_URL_USER:FAKE_ASSIGN_URL_PW@example.test/FAKE_ASSIGN_URL_TAIL\"",
+      "expected": "token=<REDACTED>"
+    },
+    {
+      "id": "single-quoted-assigned-url",
+      "input": "secret='https://FAKE_URL_USER:FAKE_ASSIGN_URL_PW@example.test/FAKE_ASSIGN_URL_TAIL'",
+      "expected": "secret=<REDACTED>"
+    },
+    {
+      "id": "authorization-bearer-assigned-url",
+      "input": "Authorization: Bearer https://FAKE_URL_USER:FAKE_ASSIGN_URL_PW@example.test/FAKE_ASSIGN_URL_TAIL",
+      "expected": "Authorization: <REDACTED>"
+    },
+    {
+      "id": "standalone-url-preserves-path",
+      "input": "https://FAKE_URL_USER:FAKE_ASSIGN_URL_PW@example.test/path",
+      "expected": "https://<REDACTED>@example.test/path"
+    },
+    {
+      "id": "query-assignment-preserves-next-parameter",
+      "input": "https://example.test/cb?token=FAKE_QUERY_TOKEN&x=1",
+      "expected": "https://example.test/cb?token=<REDACTED>&x=1"
+    },
+    {
+      "id": "standalone-url-userinfo-wins-over-embedded-assignment",
+      "input": "https://FAKE_URL_USER:FAKE_prefix_token=FAKE_PW@example.test/path",
+      "expected": "https://<REDACTED>@example.test/path"
+    },
+    {
+      "id": "userinfo-wins-and-query-assignment-redacts-separately",
+      "input": "https://FAKE_URL_USER:FAKE_A@secret=FAKE_B@example.test/path?token=FAKE_Q",
+      "expected": "https://<REDACTED>@example.test/path?token=<REDACTED>"
+    },
+    {
+      "id": "path-at-is-not-userinfo",
+      "input": "https://example.test/@user?token=FAKE_TOKEN&x=1",
+      "expected": "https://example.test/@user?token=<REDACTED>&x=1"
+    },
+    {
+      "id": "query-email-at-is-not-userinfo",
+      "input": "https://example.test/cb?email=u@example.test&token=FAKE_TOKEN",
+      "expected": "https://example.test/cb?email=u@example.test&token=<REDACTED>"
+    },
+    {
+      "id": "query-next-at-is-not-userinfo",
+      "input": "https://example.test/cb?next=a@b&token=FAKE_TOKEN",
+      "expected": "https://example.test/cb?next=a@b&token=<REDACTED>"
+    },
+    {
+      "id": "unquoted-bearer",
+      "input": "Bearer FAKE_BEARER; accepted",
+      "expected": "Bearer <REDACTED>; accepted"
+    },
+    {
+      "id": "bearer-wins-over-assignment-like-value",
+      "input": "Bearer secret=FAKE_BEARER_ASSIGN",
+      "expected": "Bearer <REDACTED>"
+    },
+    {
+      "id": "path-and-query-at-without-credentials",
+      "input": "https://example.test/@user?next=a@b",
+      "expected": "https://example.test/@user?next=a@b"
+    }
+  ],
+  "json": [
+    {
+      "id": "normalized-json-secret-keys",
+      "input": {
+        "api-key": "FAKE_DASH",
+        "api_key": "FAKE_UNDERSCORE",
+        "apiKey": "FAKE_CAMEL",
+        "AUTHORIZATION": "FAKE_UPPER",
+        "authHeader": "FAKE_HEADER",
+        "private-key": "FAKE_PRIVATE",
+        "access_key": "FAKE_ACCESS",
+        "licenseKey": "FAKE_LICENSE",
+        "sessionId": "FAKE_SESSION",
+        "clientSecret": "FAKE_CLIENT",
+        "refreshToken": "FAKE_REFRESH_TOKEN"
+      },
+      "expected": {
+        "api-key": "<REDACTED>",
+        "api_key": "<REDACTED>",
+        "apiKey": "<REDACTED>",
+        "AUTHORIZATION": "<REDACTED>",
+        "authHeader": "<REDACTED>",
+        "private-key": "<REDACTED>",
+        "access_key": "<REDACTED>",
+        "licenseKey": "<REDACTED>",
+        "sessionId": "<REDACTED>",
+        "clientSecret": "<REDACTED>",
+        "refreshToken": "<REDACTED>"
+      }
+    },
+    {
+      "id": "nested-secrets-and-non-secret-lookalikes",
+      "input": {
+        "nested": [
+          {
+            "pat": "FAKE_PAT",
+            "pwd": "FAKE_PWD",
+            "key": "FAKE_KEY",
+            "refresh": "FAKE_REFRESH",
+            "webhookSecret": "FAKE_WEBHOOK"
+          }
+        ],
+        "author": "keep-author",
+        "token_redacted": true,
+        "secret-redacted": true,
+        "enabled": false,
+        "index": 1,
+        "empty": null
+      },
+      "expected": {
+        "nested": [
+          {
+            "pat": "<REDACTED>",
+            "pwd": "<REDACTED>",
+            "key": "<REDACTED>",
+            "refresh": "<REDACTED>",
+            "webhookSecret": "<REDACTED>"
+          }
+        ],
+        "author": "keep-author",
+        "token_redacted": true,
+        "secret-redacted": true,
+        "enabled": false,
+        "index": 1,
+        "empty": null
+      }
+    },
+    {
+      "id": "registered-secret-echo-before-source",
+      "input": {
+        "echo": "note FAKE_ECHO",
+        "nested": {
+          "apiToken": "FAKE_ECHO"
+        }
+      },
+      "expected": {
+        "echo": "note <REDACTED>",
+        "nested": {
+          "apiToken": "<REDACTED>"
+        }
+      }
+    },
+    {
+      "id": "structural-userfields-modalfields-and-hotkeys-versus-bare-key",
+      "input": {
+        "key": "FAKE_BARE_KEY",
+        "userFields": [
+          {
+            "key": "actualStart",
+            "type": "date"
+          }
+        ],
+        "modalFields": {
+          "fields": [
+            {
+              "key": "estimate",
+              "type": "number"
+            }
+          ]
+        },
+        "uiShortcuts": {
+          "hotkeys": [
+            {
+              "modifiers": [
+                "Mod"
+              ],
+              "key": "K"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "key": "<REDACTED>",
+        "userFields": [
+          {
+            "key": "actualStart",
+            "type": "date"
+          }
+        ],
+        "modalFields": {
+          "fields": [
+            {
+              "key": "estimate",
+              "type": "number"
+            }
+          ]
+        },
+        "uiShortcuts": {
+          "hotkeys": [
+            {
+              "modifiers": [
+                "Mod"
+              ],
+              "key": "K"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "hotkeys-source-file-preserves-binding-key-without-modifiers",
+      "source_file": "hotkeys.json",
+      "input": {
+        "command:run": [
+          {
+            "key": "K"
+          }
+        ]
+      },
+      "expected": {
+        "command:run": [
+          {
+            "key": "K"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ordinary-json-does-not-preserve-nonstructural-hotkey-like-key",
+      "input": {
+        "command:run": [
+          {
+            "key": "FAKE_UNSTRUCTURED_KEY"
+          }
+        ]
+      },
+      "expected": {
+        "command:run": [
+          {
+            "key": "<REDACTED>"
+          }
+        ]
+      }
+    },
+    {
+      "id": "inline-redaction-inside-json-strings-and-arrays",
+      "input": {
+        "notes": [
+          "password=\"https://FAKE_URL_USER:FAKE_ASSIGN_URL_PW@example.test/FAKE_ASSIGN_URL_TAIL\"",
+          "Bearer FAKE_JSON_BEARER",
+          "https://FAKE_JSON_USER:FAKE_JSON_token=FAKE_JSON_PW@example.test/path",
+          "https://example.test/@user?next=a@b&token=FAKE_JSON_QUERY"
+        ]
+      },
+      "expected": {
+        "notes": [
+          "password=<REDACTED>",
+          "Bearer <REDACTED>",
+          "https://<REDACTED>@example.test/path",
+          "https://example.test/@user?next=a@b&token=<REDACTED>"
+        ]
+      }
+    }
+  ]
+}

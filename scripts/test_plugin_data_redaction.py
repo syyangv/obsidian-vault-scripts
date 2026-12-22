@@ -17,6 +17,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parent
+REDACTION_CONTRACT = HERE / "redaction_contract_cases.json"
 sys.path.insert(0, str(HERE))
 import plugin_data_redaction as redaction  # noqa: E402
 
@@ -122,6 +123,29 @@ SNIPPET_CSS = """
 .tasknotes-plugin .task-card__metadata-property--timeEstimate,
 .tasknotes-plugin [data-event-type="timeEntry"] { display: none !important; }
 """
+
+
+class RedactionContractTests(unittest.TestCase):
+    def test_local_redaction_contract(self):
+        cases = json.loads(REDACTION_CONTRACT.read_bytes())
+        for kind in ("text", "json"):
+            self.assertTrue(cases[kind], f"No {kind} contract cases")
+            for case in cases[kind]:
+                with self.subTest(kind=kind, case=case["id"]):
+                    if kind == "text":
+                        actual = redaction.redact_text(case["input"])
+                    else:
+                        source_file = case.get("source_file", "data.json")
+                        actual = redaction.redact_json(case["input"], source_file=source_file)
+                    self.assertEqual(actual, case["expected"])
+
+    def test_sibling_redaction_contract_has_identical_bytes(self):
+        local = REDACTION_CONTRACT.read_bytes()
+        sibling = (Path.home() / ".claude/skills/obsidian-update-guard/scripts"
+                   / REDACTION_CONTRACT.name)
+        if not sibling.parent.is_dir():
+            self.skipTest("Sibling Guard scripts checkout is not present")
+        self.assertEqual(local, sibling.read_bytes())
 
 
 class PluginDataRedactionTests(unittest.TestCase):
