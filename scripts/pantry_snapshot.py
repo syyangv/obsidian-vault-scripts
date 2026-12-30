@@ -46,6 +46,8 @@ TABLE_HEADER_RE = re.compile(r"^\|\s*日期\s*\|")
 HEADER = """---
 modified_at: {modified}
 type: pantry-inventory-snapshots
+maintained_by:
+  - workflow:pantry-snapshot
 ---
 # Pantry 库存快照
 
